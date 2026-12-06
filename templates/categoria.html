@@ -1,9 +1,5 @@
-<!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ortech - Inovação em Relógios e Acessórios</title>
+{% extends "base.html" %}
+{% block content %}
     <style>
         :root {
             --bg-color: #ffffff;
@@ -294,19 +290,7 @@
 </head>
 <body>
 
-    <nav>
-        <a href="/" class="logo">ORTECH<span>.</span></a>
-        <ul class="nav-links">
-            <li><a href="/categoria/relogio">Relógios</a></li>
-            <li><a href="/categoria/acessorio">Acessórios</a></li>
-            <li><a href="/categoria/relogio/smartwatch">Smartwatches</a></li>
-            <li><a href="/categoria/acessorio/celular">Acessórios Celular</a></li>
-        </ul>
-        <div class="nav-actions">
-            <button class="theme-btn" onclick="toggleTheme()">🌓 Tema</button>
-            <a href="/login" class="admin-link" target="_blank">Painel Colaborador</a>
-        </div>
-    </nav>
+    
 
     <section class="hero">
         <div class="hero-content">
@@ -357,10 +341,7 @@
         </div>
     </div>
 
-    <footer>
-        <p>&copy; 2026 Ortech Corporation. Todos os direitos reservados. Cores oficiais: Amarelo, Preto e Branco.</p>
-    </footer>
 
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
-</html>
+{% endblock %}
