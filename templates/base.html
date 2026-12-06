@@ -17,14 +17,36 @@
 <body>
      <nav>
         <a href="/" class="logo">ORTECH<span>.</span></a>
+
+        <button type="button" class="hamburger-btn" aria-label="Abrir menu" aria-expanded="false" onclick="toggleMobileMenu(this)">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
         <ul class="nav-links" style="text-align: center;">
-            <li><a href="/categoria/relogio">Relógios</a></li>
-            <li><a href="/categoria/acessorio">Acessórios</a></li>
-            <li><a href="/categoria/relogio/smartwatch">Smartwatches</a></li>
-            <li><a href="/categoria/acessorio/celular">Acessórios Celular</a></li>
+            <li><a href="/categoria/relogio" onclick="closeMobileMenu(this)">Relógios</a></li>
+            <li><a href="/categoria/acessorio" onclick="closeMobileMenu(this)">Acessórios</a></li>
+            <li><a href="/categoria/relogio/smartwatch" onclick="closeMobileMenu(this)">Smartwatches</a></li>
+            <li><a href="/categoria/acessorio/celular" onclick="closeMobileMenu(this)">Acessórios Celular</a></li>
+            <li class="mobile-only-actions">
+
+                
+                <form class="search-form" action="/" method="GET">
+                <input type="text" name="search" placeholder="Pesquisar Produtos:" value="{{ request.args.get('search', '') }}">
+                <button type="submit" class="theme-btn">🔍</button>
+            </form>
+                <button type="button" class="theme-btn" onclick="toggleTheme()">🌓 Tema</button>
+                <a href="/login" class="admin-link" target="_blank">Painel Colaborador</a>
+            </li>
         </ul>
-        <div class="nav-actions">
-            <button class="theme-btn" onclick="toggleTheme()">🌓 Tema</button>
+
+        <div class="nav-actions desktop-only-actions">
+            <form class="search-form" action="/" method="GET">
+                <input type="text" name="search" placeholder="Pesquisar Produtos:" value="{{ request.args.get('search', '') }}">
+                <button type="submit" class="theme-btn">🔍</button>
+            </form>
+            <button type="button" class="theme-btn" onclick="toggleTheme()">🌓 Tema</button>
             <a href="/login" class="admin-link" target="_blank">Painel Colaborador</a>
         </div>
     </nav>
@@ -60,16 +82,16 @@
                     <h5>Redes Sociais</h5>
                     <ul class="list-unstyled">
                         <li><a href="https://www.instagram.com/ortech_smartwatch/" class="text-light text-decoration-none">Instagram</a></li>
-                        <li><a href="/categoria/relogio" class="text-light text-decoration-none">Relógios</a></li>
-                        <li><a href="/produto.html" class="text-light text-decoration-none">Produtos</a></li>
-                        <li><a href="/suporte" class="text-light text-decoration-none">Suporte Técnico</a></li>
+                        <li><a href="/seguranca" class="text-light text-decoration-none">Whatsapp</a></li>
+                        <li><a href="https://www.facebook.com/profile.php?id=61565175814524&locale=pt_BR" class="text-light text-decoration-none">Facebook</a></li>
+                        <li><a href="/suporte" class="text-light text-decoration-none">Telegram</a></li>
                     </ul>
                 </div>
                 <div class="col-md-4 mb-4">
                     <h5>Contato</h5>
                     <p>
                         <i class="fas fa-phone"></i> (11) 3000-0000<br>
-                        <i class="fas fa-envelope"></i> https://ortech-1.onrender.com/<br>
+                        <i class="fas fa-envelope"></i> ortech@email.com<br>
                         <i class="fas fa-map-marker-alt"></i> Macapá-Ap
                     </p>
                 </div>
@@ -84,6 +106,27 @@
     <!-- Scripts Globais e Bloco Único -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        function toggleMobileMenu(btn) {
+            const nav = btn.closest('nav');
+            const navLinks = nav.querySelector('.nav-links');
+            const isOpen = navLinks.classList.toggle('open');
+            btn.classList.toggle('open', isOpen);
+            btn.setAttribute('aria-expanded', isOpen);
+        }
+
+        function closeMobileMenu(link) {
+            const nav = link.closest('nav');
+            if (!nav) return;
+            const navLinks = nav.querySelector('.nav-links');
+            const btn = nav.querySelector('.hamburger-btn');
+            if (navLinks) navLinks.classList.remove('open');
+            if (btn) {
+                btn.classList.remove('open');
+                btn.setAttribute('aria-expanded', 'false');
+            }
+        }
+    </script>
     {% block scripts %}{% endblock %}
 </body>
 </html>
