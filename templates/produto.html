@@ -1,10 +1,6 @@
-<!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ product.name }} - Ortech</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+{% extends "base.html" %}
+{% block content %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <style>
 :root {
     --bg-color: #ffffff;
@@ -84,22 +80,7 @@
 </head>
 <body class="has-nav-padding">
 
-    <!-- Barra de navegação com categorias e ações -->
-    <nav>
-        <div style="display: flex; align-items: center; gap: 40px;">
-            <a href="/" class="logo">ORTECH<span>.</span></a>
-            <ul class="nav-links">
-                <li><a href="/?categoria=Relogios">Relógios</a></li>
-                <li><a href="/?categoria=Acessorios">Acessórios</a></li>
-                <li><a href="/?categoria=Smartwatches">Smartwatches</a></li>
-                <li><a href="/?categoria=Acessorios+Celular">Acessórios Celular</a></li>
-            </ul>
-        </div>
-        <div class="nav-actions">
-            <button class="theme-btn" onclick="toggleTheme()">🌓 Tema</button>
-            <a href="/admin" class="admin-link">Painel Colaborador</a>
-        </div>
-    </nav>
+    
 
     <div class="product-container" style="max-width: 1200px; margin: 40px auto; padding: 0 20px;">
         
@@ -196,6 +177,7 @@
 
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
-</html>
+{% endblock %}
