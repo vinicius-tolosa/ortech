@@ -281,4 +281,4 @@ def save_product():
         try:
             cursor.execute('''
                 INSERT INTO products (name, sku, description, price, discount, colors, total_stock, color_stock, image_url, category, subcategory, created_at)
-                VALUES (?, ?, ?, ?, ?,
+                VALUES (?, ?, ?, ?, ?,))
