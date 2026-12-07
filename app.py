@@ -107,7 +107,7 @@ def init_db():
         pass
 
     try:
-        cursor.execute("ALTER TABLE products ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
+        cursor.execute("ALTER TABLE products ADD COLUMN created_at TIMESTAMP DEFAULT ''")
     except sqlite3.OperationalError:
         pass
 
