@@ -281,4 +281,71 @@ def save_product():
         try:
             cursor.execute('''
                 INSERT INTO products (name, sku, description, price, discount, colors, total_stock, color_stock, image_url, category, subcategory, created_at)
-                VALUES (?, ?, ?, ?, ?,))
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))
+            ''', (name, sku, description, price, discount, colors, total_stock, color_stock, image_url, category, subcategory))
+        except sqlite3.IntegrityError:
+            flash('Erro: Já existe um produto cadastrado com este SKU.', 'error')
+            conn.close()
+            return redirect(url_for('admin'))
+            
+    conn.commit()
+    conn.close()
+    flash('Produto salvo com sucesso!', 'success')
+    return redirect(url_for('admin'))
+
+@app.route('/delete_product/<int:id>', methods=['POST'])
+def delete_product(id):
+    if 'collaborator' not in session:
+        return redirect(url_for('login'))
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM products WHERE id = ?", (id,))
+    conn.commit()
+    conn.close()
+    flash('Produto excluído com sucesso!', 'success')
+    return redirect(url_for('admin'))
+
+@app.route('/admin/add_user', methods=['POST'])
+def add_user():
+    if 'collaborator' not in session:
+        return redirect(url_for('login'))
+
+    username = request.form.get('new_username').strip()
+    password = request.form.get('new_password')
+
+    if not is_valid_password(password):
+        flash('Erro: A senha deve ter pelo menos 8 caracteres, conter letra maiúscula, minúscula, número e caractere especial.', 'error')
+        return redirect(url_for('admin'))
+
+    hashed_password = generate_password_hash(password)
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    try:
+        cursor.execute("INSERT INTO users (username, password) VALUES (?, ?)", (username, hashed_password))
+        conn.commit()
+        flash('Colaborador cadastrado com sucesso!', 'success')
+    except sqlite3.IntegrityError:
+        flash('Erro: Nome de usuário já cadastrado no sistema.', 'error')
+    finally:
+        conn.close()
+
+    return redirect(url_for('admin'))
+
+@app.route('/admin/delete_user/<int:id>', methods=['POST'])
+def delete_user(id):
+    if 'collaborator' not in session:
+        return redirect(url_for('login'))
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM users WHERE id = ?", (id,))
+    conn.commit()
+    conn.close()
+    flash('Colaborador removido com sucesso!', 'success')
+    return redirect(url_for('admin'))
+
+if __name__ == '__main__':
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host='0.0.0.0', port=port)
