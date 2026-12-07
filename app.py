@@ -38,7 +38,8 @@ def init_db():
             color_stock TEXT,
             image_url TEXT,
             category TEXT,
-            subcategory TEXT
+            subcategory TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     ''')
     
@@ -54,6 +55,11 @@ def init_db():
 
     try:
         cursor.execute("ALTER TABLE products ADD COLUMN subcategory TEXT")
+    except sqlite3.OperationalError:
+        pass
+
+    try:
+        cursor.execute("ALTER TABLE products ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
     except sqlite3.OperationalError:
         pass
 
@@ -235,8 +241,8 @@ def save_product():
     else:
         try:
             cursor.execute('''
-                INSERT INTO products (name, sku, description, price, discount, colors, total_stock, color_stock, image_url, category, subcategory)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO products (name, sku, description, price, discount, colors, total_stock, color_stock, image_url, category, subcategory, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))
             ''', (name, sku, description, price, discount, colors, total_stock, color_stock, image_url, category, subcategory))
         except sqlite3.IntegrityError:
             flash('Erro: Já existe um produto cadastrado com este SKU.', 'error')
