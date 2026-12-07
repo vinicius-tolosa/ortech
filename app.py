@@ -1,25 +1,63 @@
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
+from google.oauth2 import service_account
+from googleapiclient.discovery import build
+from googleapiclient.http import MediaIoBaseUpload
 import sqlite3
 import os
 import re
+import json
+import io
 
 app = Flask(__name__)
 app.secret_key = 'ortech_secure_secret_key_change_in_production'
 DB_NAME = 'database.db'
 
 # Configurações de Upload de Imagens
-UPLOAD_FOLDER = 'static/uploads'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
-
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+DRIVE_FOLDER_ID = os.environ.get('GOOGLE_DRIVE_FOLDER_ID', '')
+SCOPES = ['https://www.googleapis.com/auth/drive.file']
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
-# Garante que a pasta de uploads existe
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+def get_drive_service():
+    creds_json = os.environ.get('GOOGLE_CREDENTIALS_JSON')
+    if creds_json:
+        info = json.loads(creds_json)
+        creds = service_account.Credentials.from_service_account_info(info, scopes=SCOPES)
+    else:
+        creds = service_account.Credentials.from_service_account_file('credentials.json', scopes=SCOPES)
+    return build('drive', 'v3', credentials=creds)
+
+def upload_to_drive(file_storage):
+    service = get_drive_service()
+    filename = secure_filename(file_storage.filename)
+    mimetype = file_storage.mimetype or 'image/jpeg'
+
+    file_metadata = {
+        'name': filename,
+        'parents': [DRIVE_FOLDER_ID]
+    }
+
+    file_bytes = io.BytesIO(file_storage.read())
+    media = MediaIoBaseUpload(file_bytes, mimetype=mimetype, resumable=True)
+
+    uploaded_file = service.files().create(
+        body=file_metadata,
+        media_body=media,
+        fields='id'
+    ).execute()
+
+    file_id = uploaded_file.get('id')
+
+    service.permissions().create(
+        fileId=file_id,
+        body={'type': 'anyone', 'role': 'reader'}
+    ).execute()
+
+    return f"https://lh3.googleusercontent.com/d/{file_id}"
 
 def init_db():
     conn = sqlite3.connect(DB_NAME)
@@ -209,11 +247,12 @@ def save_product():
         files = request.files.getlist('image_file')
         for file in files:
             if file and file.filename != '' and allowed_file(file.filename):
-                filename = secure_filename(file.filename)
-                file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-                file.save(file_path)
-                web_path = f"/{file_path.replace(os.sep, '/')}"
-                uploaded_images.append(web_path)
+                try:
+                    drive_url = upload_to_drive(file)
+                    uploaded_images.append(drive_url)
+                except Exception as e:
+                    flash(f'Erro ao enviar imagem para o Google Drive: {str(e)}', 'error')
+                    return redirect(url_for('admin'))
 
     kept_images = request.form.getlist('kept_existing_images')
 
@@ -242,71 +281,4 @@ def save_product():
         try:
             cursor.execute('''
                 INSERT INTO products (name, sku, description, price, discount, colors, total_stock, color_stock, image_url, category, subcategory, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))
-            ''', (name, sku, description, price, discount, colors, total_stock, color_stock, image_url, category, subcategory))
-        except sqlite3.IntegrityError:
-            flash('Erro: Já existe um produto cadastrado com este SKU.', 'error')
-            conn.close()
-            return redirect(url_for('admin'))
-            
-    conn.commit()
-    conn.close()
-    flash('Produto salvo com sucesso!', 'success')
-    return redirect(url_for('admin'))
-
-@app.route('/delete_product/<int:id>', methods=['POST'])
-def delete_product(id):
-    if 'collaborator' not in session:
-        return redirect(url_for('login'))
-
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-    cursor.execute("DELETE FROM products WHERE id = ?", (id,))
-    conn.commit()
-    conn.close()
-    flash('Produto excluído com sucesso!', 'success')
-    return redirect(url_for('admin'))
-
-@app.route('/admin/add_user', methods=['POST'])
-def add_user():
-    if 'collaborator' not in session:
-        return redirect(url_for('login'))
-
-    username = request.form.get('new_username').strip()
-    password = request.form.get('new_password')
-
-    if not is_valid_password(password):
-        flash('Erro: A senha deve ter pelo menos 8 caracteres, conter letra maiúscula, minúscula, número e caractere especial.', 'error')
-        return redirect(url_for('admin'))
-
-    hashed_password = generate_password_hash(password)
-
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-    try:
-        cursor.execute("INSERT INTO users (username, password) VALUES (?, ?)", (username, hashed_password))
-        conn.commit()
-        flash('Colaborador cadastrado com sucesso!', 'success')
-    except sqlite3.IntegrityError:
-        flash('Erro: Nome de usuário já cadastrado no sistema.', 'error')
-    finally:
-        conn.close()
-
-    return redirect(url_for('admin'))
-
-@app.route('/admin/delete_user/<int:id>', methods=['POST'])
-def delete_user(id):
-    if 'collaborator' not in session:
-        return redirect(url_for('login'))
-
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-    cursor.execute("DELETE FROM users WHERE id = ?", (id,))
-    conn.commit()
-    conn.close()
-    flash('Colaborador removido com sucesso!', 'success')
-    return redirect(url_for('admin'))
-
-if __name__ == '__main__':
-    port = int(os.environ.get("PORT", 5000))
-    app.run(host='0.0.0.0', port=port)
+                VALUES (?, ?, ?, ?, ?,
