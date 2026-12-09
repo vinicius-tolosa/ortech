@@ -1,9 +1,14 @@
 {% extends "base.html" %}
 {% block content %}
+    {% set banner_bg = hero_banner.image_url if hero_banner and hero_banner.image_url else url_for('static', filename='gem.jpg') %}
+    {% set banner_title = hero_banner.title if hero_banner and hero_banner.title else 'Ortech Quantum' %}
+    {% set banner_highlight = hero_banner.highlight if hero_banner and hero_banner.highlight is not none else 'Series' %}
+    {% set banner_subtitle = hero_banner.subtitle if hero_banner and hero_banner.subtitle else 'Precisão absoluta em cada segundo. Conheça nossa nova linha de relógios inteligentes desenvolvida para o seu estilo de vida dinâmico.' %}
+
     <style>
         .hero {
             margin-top: 60px;
-            background: url("{{ url_for('static', filename='gem.jpg') }}") no-repeat center center;
+            background: url("{{ banner_bg }}") no-repeat center center;
             background-size: cover;
             padding: 100px 50px;
             display: flex;
@@ -25,8 +30,8 @@
 
     <section class="hero">
         <div class="hero-content">
-            <h1>Ortech Quantum <span>Series</span></h1>
-            <p>Precisão absoluta em cada segundo. Conheça nossa nova linha de relógios inteligentes desenvolvida para o seu estilo de vida dinâmico.</p>
+            <h1>{{ banner_title }}{% if banner_highlight %} <span>{{ banner_highlight }}</span>{% endif %}</h1>
+            <p>{{ banner_subtitle }}</p>
         </div>
     </section>
 
