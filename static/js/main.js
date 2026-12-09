@@ -138,7 +138,11 @@ window.openEditModalFromButton = function(button) {
         button.getAttribute('data-category'),
         button.getAttribute('data-subcategory'),
         button.getAttribute('data-image'),
-        button.getAttribute('data-description') // Capturando a descrição
+        button.getAttribute('data-description'),
+        button.getAttribute('data-subtitle'),
+        button.getAttribute('data-warranty'),
+        button.getAttribute('data-installments-free'),
+        button.getAttribute('data-installments-interest')
     );
 };
 
@@ -202,24 +206,32 @@ window.clearEditSlot = function(event, slotNum) {
     }
 };
 
-window.openEditModal = function(id, name, sku, price, discount, colors, category, subcategory, imageUrls, description) {
+window.openEditModal = function(id, name, sku, price, discount, colors, category, subcategory, imageUrls, description, subtitle, warranty, installmentsFree, installmentsInterest) {
     const idInput = document.getElementById('edit-product-id');
     const nameInput = document.getElementById('edit-name');
+    const subtitleInput = document.getElementById('edit-subtitle');
     const skuInput = document.getElementById('edit-sku');
     const priceInput = document.getElementById('edit-price');
     const discountInput = document.getElementById('edit-discount');
+    const warrantyInput = document.getElementById('edit-warranty');
+    const installmentsFreeInput = document.getElementById('edit-installments-free');
+    const installmentsInterestInput = document.getElementById('edit-installments-interest');
     const colorsInput = document.getElementById('edit-colors');
-    const descriptionInput = document.getElementById('edit-description'); // Campo de descrição do modal
+    const descriptionInput = document.getElementById('edit-description');
     const catSelect = document.getElementById('edit-product-category');
     const modal = document.getElementById('editModal');
 
     if (idInput) idInput.value = id;
     if (nameInput) nameInput.value = name;
+    if (subtitleInput) subtitleInput.value = subtitle || '';
     if (skuInput) skuInput.value = sku;
     if (priceInput) priceInput.value = price;
     if (discountInput) discountInput.value = discount;
+    if (warrantyInput) warrantyInput.value = warranty || '';
+    if (installmentsFreeInput) installmentsFreeInput.value = installmentsFree || 0;
+    if (installmentsInterestInput) installmentsInterestInput.value = installmentsInterest || 0;
     if (colorsInput) colorsInput.value = colors;
-    if (descriptionInput) descriptionInput.value = description || ''; // Inserindo a descrição no textarea
+    if (descriptionInput) descriptionInput.value = description || '';
     
     if (catSelect) {
         catSelect.value = category;
