@@ -288,3 +288,28 @@ window.prepareEditFormSubmit = function() {
         }
     }
 };
+
+window.openPasswordModalFromButton = function(button) {
+    const userId = button.getAttribute('data-user-id');
+    const username = button.getAttribute('data-username');
+    window.openPasswordModal(userId, username);
+};
+
+window.openPasswordModal = function(userId, username) {
+    const modal = document.getElementById('passwordModal');
+    const form = document.getElementById('passwordChangeForm');
+    const usernameLabel = document.getElementById('password-modal-username');
+    const passInput = document.getElementById('updated-password-input');
+    const confirmInput = document.getElementById('confirm-updated-password-input');
+
+    if (form) form.action = `/admin/change_password/${userId}`;
+    if (usernameLabel) usernameLabel.textContent = username;
+    if (passInput) passInput.value = '';
+    if (confirmInput) confirmInput.value = '';
+    if (modal) modal.style.display = 'flex';
+};
+
+window.closePasswordModal = function() {
+    const modal = document.getElementById('passwordModal');
+    if (modal) modal.style.display = 'none';
+};
