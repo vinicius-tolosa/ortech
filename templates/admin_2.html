@@ -37,6 +37,10 @@
                         <label>Nome do Produto</label>
                         <input type="text" name="name" required placeholder="Ex: Smartwatch X">
                     </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label>Texto Abaixo do Nome do Produto</label>
+                        <input type="text" name="subtitle" placeholder="Ex: Desenvolvido com tecnologia de ponta, entrega desempenho superior...">
+                    </div>
                     <div class="form-group">
                         <label>SKU</label>
                         <input type="text" name="sku" required placeholder="Ex: ORT-001">
@@ -48,6 +52,18 @@
                     <div class="form-group">
                         <label>Desconto (%)</label>
                         <input type="number" name="discount" value="0" placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Garantia</label>
+                        <input type="text" name="warranty" placeholder="Ex: 1 Ano Oficial Ortech com suporte dedicado">
+                    </div>
+                    <div class="form-group">
+                        <label>Parcelas Sem Juros (Qtd. de vezes)</label>
+                        <input type="number" min="0" name="installments_interest_free" value="0" placeholder="Ex: 6">
+                    </div>
+                    <div class="form-group">
+                        <label>Parcelas Com Juros (Qtd. de vezes)</label>
+                        <input type="number" min="0" name="installments_with_interest" value="0" placeholder="Ex: 12">
                     </div>
                     <div class="form-group">
                         <label>Cores Disponíveis</label>
@@ -135,9 +151,13 @@
                     <button type="button" class="btn-card-edit" 
                         data-id="{{ product.id }}"
                         data-name="{{ product.name }}"
+                        data-subtitle="{{ product.subtitle if product.subtitle else '' }}"
                         data-sku="{{ product.sku }}"
                         data-price="{{ product.price }}"
                         data-discount="{{ product.discount }}"
+                        data-warranty="{{ product.warranty if product.warranty else '' }}"
+                        data-installments-free="{{ product.installments_interest_free if product.installments_interest_free is not none else 0 }}"
+                        data-installments-interest="{{ product.installments_with_interest if product.installments_with_interest is not none else 0 }}"
                         data-colors="{{ product.colors }}"
                         data-category="{{ product.category }}"
                         data-subcategory="{{ product.subcategory }}"
@@ -223,6 +243,10 @@
                         <label>Nome do Produto</label>
                         <input type="text" name="name" id="edit-name" required>
                     </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label>Texto Abaixo do Nome do Produto</label>
+                        <input type="text" name="subtitle" id="edit-subtitle" placeholder="Ex: Desenvolvido com tecnologia de ponta, entrega desempenho superior...">
+                    </div>
                     <div class="form-group">
                         <label>SKU</label>
                         <input type="text" name="sku" id="edit-sku" required>
@@ -234,6 +258,18 @@
                     <div class="form-group">
                         <label>Desconto (%)</label>
                         <input type="number" name="discount" id="edit-discount">
+                    </div>
+                    <div class="form-group">
+                        <label>Garantia</label>
+                        <input type="text" name="warranty" id="edit-warranty" placeholder="Ex: 1 Ano Oficial Ortech com suporte dedicado">
+                    </div>
+                    <div class="form-group">
+                        <label>Parcelas Sem Juros (Qtd. de vezes)</label>
+                        <input type="number" min="0" name="installments_interest_free" id="edit-installments-free" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Parcelas Com Juros (Qtd. de vezes)</label>
+                        <input type="number" min="0" name="installments_with_interest" id="edit-installments-interest" value="0">
                     </div>
                     <div class="form-group">
                         <label>Cores Disponíveis</label>
