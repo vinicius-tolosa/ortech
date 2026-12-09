@@ -80,7 +80,9 @@
 </head>
 <body class="has-nav-padding">
 
-    
+    {% set final_price = product.price * (1 - product.discount / 100) %}
+    {% set parcelas_sem_juros = product.installments_interest_free if product.installments_interest_free is not none else 0 %}
+    {% set parcelas_com_juros = product.installments_with_interest if product.installments_with_interest is not none else 0 %}
 
     <div class="product-container" style="max-width: 1200px; margin: 40px auto; padding: 0 20px;">
         
@@ -90,7 +92,11 @@
                 {{ product.name }}
             </h1>
             <p style="font-size: 16px; opacity: 0.8; max-width: 900px; line-height: 1.5;">
-                Desenvolvido com tecnologia de ponta, o {{ product.name }} entrega desempenho superior, design minimalista e materiais de alta resistência para acompanhar o seu ritmo diário com total segurança.
+                {% if product.subtitle %}
+                    {{ product.subtitle }}
+                {% else %}
+                    Desenvolvido com tecnologia de ponta, o {{ product.name }} entrega desempenho superior, design minimalista e materiais de alta resistência para acompanhar o seu ritmo diário com total segurança.
+                {% endif %}
             </p>
             <br>
             <!-- Breadcrumb / Caminho de navegação -->
@@ -142,7 +148,7 @@
 
             <div class="product-price-box" style="display: flex; align-items: center; gap: 15px;">
                 <div class="product-price" style="font-size: 30px; font-weight: 900;">
-                    R$ {{ "%.2f"|format(product.price * (1 - product.discount / 100)) }}
+                    R$ {{ "%.2f"|format(final_price) }}
                 </div>
                 {% if product.discount > 0 %}
                 <div class="product-discount-badge" style="background: var(--danger); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: bold;">
@@ -151,19 +157,39 @@
                 {% endif %}
             </div>
 
-            
+            {% if parcelas_sem_juros > 0 or parcelas_com_juros > 0 %}
+            <div style="font-size: 13px; line-height: 1.5; opacity: 0.9;">
+                {% if parcelas_sem_juros > 0 %}
+                <div>
+                    Em até <strong>{{ parcelas_sem_juros }}x</strong> de <strong>R$ {{ "%.2f"|format(final_price / parcelas_sem_juros) }}</strong> sem juros
+                </div>
+                {% endif %}
+                {% if parcelas_com_juros > 0 %}
+                <div>
+                    Ou parcelado em até <strong>{{ parcelas_com_juros }}x</strong> com juros
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
 
             <div style="font-size: 14px; line-height: 1.6; opacity: 0.9;">
                 <p style="margin-bottom: 10px; font-weight: 600;">Principais diferenciais e especificações aplicadas:</p>
                 <ul class="specs-list" style="list-style-type: disc; padding-left: 20px; display: flex; flex-direction: column; gap: 8px;">
                     <li><span>Cores disponíveis:</span> {{ product.colors }}</li>
-                    <li><span>Garantia:</span> 1 Ano Oficial Ortech com suporte dedicado</li>
+                    <li>
+                        <span>Garantia:</span>
+                        {% if product.warranty %}
+                            {{ product.warranty }}
+                        {% else %}
+                            1 Ano Oficial Ortech com suporte dedicado
+                        {% endif %}
+                    </li>
                     <li><span>Envio:</span> Rápido e Seguro com rastreio para todo o Brasil</li>
                     <li><span>Padrão de Qualidade:</span> Rigorosos testes de homologação e desempenho</li>
                 </ul>
             </div>
             
-<!-- Descrição Cadastrada do Produto -->
+            <!-- Descrição Cadastrada do Produto -->
             {% if product.description %}
             <div style="font-size: 14px; line-height: 1.6; opacity: 0.9;">
                 <p style="font-weight: 600; margin-bottom: 5px;">Descrição:</p>
