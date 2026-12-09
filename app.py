@@ -4,22 +4,64 @@ from werkzeug.utils import secure_filename
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaIoBaseUpload
+import psycopg2
+from psycopg2.extras import RealDictCursor
 import sqlite3
 import os
 import re
 import io
 
 app = Flask(__name__)
-app.secret_key = 'ortech_secure_secret_key_change_in_production'
+app.secret_key = os.environ.get('SECRET_KEY', 'ortech_secure_secret_key_change_in_production')
 DB_NAME = 'database.db'
+DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
 
 # Configurações de Upload de Imagens
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
 DRIVE_FOLDER_ID = os.environ.get('GOOGLE_DRIVE_FOLDER_ID', '')
 SCOPES = ['https://www.googleapis.com/auth/drive.file']
 
+
+def use_postgres():
+    return bool(DATABASE_URL)
+
+
+def get_db_connection():
+    if use_postgres():
+        return psycopg2.connect(DATABASE_URL, sslmode='require')
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def get_cursor(conn, dictionary=False):
+    if use_postgres():
+        return conn.cursor(cursor_factory=RealDictCursor) if dictionary else conn.cursor()
+    return conn.cursor()
+
+
+def sql_query(query):
+    if use_postgres():
+        return query.replace('?', '%s')
+    return query
+
+
+def fetch_all_rows(cursor):
+    if use_postgres():
+        return cursor.fetchall()
+    return [dict(row) for row in cursor.fetchall()]
+
+
+def fetch_one_row(cursor):
+    if use_postgres():
+        return cursor.fetchone()
+    row = cursor.fetchone()
+    return dict(row) if row else None
+
+
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
 
 def get_drive_service():
     client_id = os.environ.get('GOOGLE_CLIENT_ID')
@@ -40,6 +82,7 @@ def get_drive_service():
         scopes=SCOPES,
     )
     return build('drive', 'v3', credentials=creds)
+
 
 def upload_to_drive(file_storage):
     service = get_drive_service()
@@ -69,60 +112,99 @@ def upload_to_drive(file_storage):
 
     return f"https://lh3.googleusercontent.com/d/{file_id}"
 
+
 def init_db():
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-    
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS products (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            sku TEXT UNIQUE NOT NULL,
-            description TEXT,
-            price REAL NOT NULL,
-            discount REAL DEFAULT 0,
-            colors TEXT,
-            total_stock INTEGER DEFAULT 0,
-            color_stock TEXT,
-            image_url TEXT,
-            category TEXT,
-            subcategory TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    ''')
-    
-    try:
-        cursor.execute("ALTER TABLE products ADD COLUMN description TEXT")
-    except sqlite3.OperationalError:
-        pass
+    conn = get_db_connection()
+    cursor = get_cursor(conn)
 
-    try:
-        cursor.execute("ALTER TABLE products ADD COLUMN category TEXT")
-    except sqlite3.OperationalError:
-        pass
+    if use_postgres():
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS products (
+                id SERIAL PRIMARY KEY,
+                name TEXT NOT NULL,
+                sku TEXT UNIQUE NOT NULL,
+                description TEXT,
+                price DOUBLE PRECISION NOT NULL,
+                discount DOUBLE PRECISION DEFAULT 0,
+                colors TEXT,
+                total_stock INTEGER DEFAULT 0,
+                color_stock TEXT,
+                image_url TEXT,
+                category TEXT,
+                subcategory TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
 
-    try:
-        cursor.execute("ALTER TABLE products ADD COLUMN subcategory TEXT")
-    except sqlite3.OperationalError:
-        pass
+        for col_sql in [
+            "ALTER TABLE products ADD COLUMN IF NOT EXISTS description TEXT",
+            "ALTER TABLE products ADD COLUMN IF NOT EXISTS category TEXT",
+            "ALTER TABLE products ADD COLUMN IF NOT EXISTS subcategory TEXT",
+            "ALTER TABLE products ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
+        ]:
+            cursor.execute(col_sql)
 
-    try:
-        cursor.execute("ALTER TABLE products ADD COLUMN created_at TIMESTAMP DEFAULT ''")
-    except sqlite3.OperationalError:
-        pass
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS users (
+                id SERIAL PRIMARY KEY,
+                username TEXT UNIQUE NOT NULL,
+                password TEXT NOT NULL
+            )
+        ''')
+    else:
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS products (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                sku TEXT UNIQUE NOT NULL,
+                description TEXT,
+                price REAL NOT NULL,
+                discount REAL DEFAULT 0,
+                colors TEXT,
+                total_stock INTEGER DEFAULT 0,
+                color_stock TEXT,
+                image_url TEXT,
+                category TEXT,
+                subcategory TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
 
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT UNIQUE NOT NULL,
-            password TEXT NOT NULL
-        )
-    ''')
+        try:
+            cursor.execute("ALTER TABLE products ADD COLUMN description TEXT")
+        except sqlite3.OperationalError:
+            pass
+
+        try:
+            cursor.execute("ALTER TABLE products ADD COLUMN category TEXT")
+        except sqlite3.OperationalError:
+            pass
+
+        try:
+            cursor.execute("ALTER TABLE products ADD COLUMN subcategory TEXT")
+        except sqlite3.OperationalError:
+            pass
+
+        try:
+            cursor.execute("ALTER TABLE products ADD COLUMN created_at TIMESTAMP DEFAULT ''")
+        except sqlite3.OperationalError:
+            pass
+
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                password TEXT NOT NULL
+            )
+        ''')
+
     conn.commit()
     conn.close()
 
+
 # Inicializa a base de dados ao iniciar
 init_db()
+
 
 def is_valid_password(password):
     if len(password) < 8:
@@ -137,43 +219,50 @@ def is_valid_password(password):
         return False
     return True
 
+
 # Rota Pública (Home)
 @app.route('/')
 def index():
-    conn = sqlite3.connect(DB_NAME)
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
-    
+    conn = get_db_connection()
+    cursor = get_cursor(conn, dictionary=True)
+
     search = request.args.get('search', '')
     if search:
-        cursor.execute("SELECT * FROM products WHERE name LIKE ? OR sku LIKE ?", ('%' + search + '%', '%' + search + '%'))
+        cursor.execute(
+            sql_query("SELECT * FROM products WHERE name LIKE ? OR sku LIKE ?"),
+            ('%' + search + '%', '%' + search + '%')
+        )
     else:
         cursor.execute("SELECT * FROM products")
-        
-    products = cursor.fetchall()
+
+    products = fetch_all_rows(cursor)
     conn.close()
     return render_template('index.html', products=products)
+
 
 # Rotas Dedicadas para Categorias e Subcategorias
 @app.route('/categoria/<category_name>')
 def listar_categoria(category_name):
-    conn = sqlite3.connect(DB_NAME)
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM products WHERE category = ?", (category_name,))
-    products = cursor.fetchall()
+    conn = get_db_connection()
+    cursor = get_cursor(conn, dictionary=True)
+    cursor.execute(sql_query("SELECT * FROM products WHERE category = ?"), (category_name,))
+    products = fetch_all_rows(cursor)
     conn.close()
     return render_template('categoria.html', products=products, category_name=category_name, subcategory_name=None)
 
+
 @app.route('/categoria/<category_name>/<subcategory_name>')
 def listar_subcategoria(category_name, subcategory_name):
-    conn = sqlite3.connect(DB_NAME)
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM products WHERE category = ? AND subcategory = ?", (category_name, subcategory_name))
-    products = cursor.fetchall()
+    conn = get_db_connection()
+    cursor = get_cursor(conn, dictionary=True)
+    cursor.execute(
+        sql_query("SELECT * FROM products WHERE category = ? AND subcategory = ?"),
+        (category_name, subcategory_name)
+    )
+    products = fetch_all_rows(cursor)
     conn.close()
     return render_template('categoria.html', products=products, category_name=category_name, subcategory_name=subcategory_name)
+
 
 # Rota de Login do Colaborador
 @app.route('/login', methods=['GET', 'POST'])
@@ -183,9 +272,9 @@ def login():
         username = request.form.get('username')
         password = request.form.get('password')
 
-        conn = sqlite3.connect(DB_NAME)
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM users WHERE username = ?", (username,))
+        conn = get_db_connection()
+        cursor = get_cursor(conn, dictionary=False)
+        cursor.execute(sql_query("SELECT * FROM users WHERE username = ?"), (username,))
         user = cursor.fetchone()
         conn.close()
 
@@ -197,43 +286,45 @@ def login():
 
     return render_template('login.html', error=error)
 
+
 @app.route('/produto/<int:product_id>')
 def detalhe_produto(product_id):
-    conn = sqlite3.connect(DB_NAME)
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
-    cursor.execute('SELECT * FROM products WHERE id = ?', (product_id,))
-    product = cursor.fetchone()
+    conn = get_db_connection()
+    cursor = get_cursor(conn, dictionary=True)
+    cursor.execute(sql_query('SELECT * FROM products WHERE id = ?'), (product_id,))
+    product = fetch_one_row(cursor)
     conn.close()
-    
+
     if not product:
         return "Produto não encontrado", 404
-        
+
     # Corrigido para carregar 'produto.html' corretamente
     return render_template('produto.html', product=product)
+
 
 @app.route('/logout')
 def logout():
     session.pop('collaborator', None)
     return redirect(url_for('login'))
 
+
 @app.route('/admin')
 def admin():
     if 'collaborator' not in session:
         return redirect(url_for('login'))
 
-    conn = sqlite3.connect(DB_NAME)
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
+    conn = get_db_connection()
+    cursor = get_cursor(conn, dictionary=True)
     cursor.execute("SELECT * FROM products")
-    products = cursor.fetchall()
-    
+    products = fetch_all_rows(cursor)
+
     cursor.execute("SELECT id, username FROM users")
-    users = cursor.fetchall()
-        
+    users = fetch_all_rows(cursor)
+
     conn.close()
     # Mantido como 'admin_2.html' conforme o nome real do seu ficheiro
     return render_template('admin_2.html', products=products, users=users)
+
 
 @app.route('/save_product', methods=['POST'])
 def save_product():
@@ -251,7 +342,7 @@ def save_product():
     color_stock = request.form.get('color_stock', '')
     category = request.form.get('category')
     subcategory = request.form.get('subcategory')
-    
+
     uploaded_images = []
     if 'image_file' in request.files:
         files = request.files.getlist('image_file')
@@ -266,8 +357,8 @@ def save_product():
 
     kept_images = request.form.getlist('kept_existing_images')
 
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
+    conn = get_db_connection()
+    cursor = get_cursor(conn)
 
     final_images_list = []
     if product_id:
@@ -282,39 +373,44 @@ def save_product():
     else:
         image_url = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30'
 
-    if product_id:
-        cursor.execute('''
-            UPDATE products SET name=?, sku=?, description=?, price=?, discount=?, colors=?, total_stock=?, color_stock=?, image_url=?, category=?, subcategory=?
-            WHERE id=?
-        ''', (name, sku, description, price, discount, colors, total_stock, color_stock, image_url, category, subcategory, product_id))
-    else:
-        try:
-            cursor.execute('''
+    try:
+        if product_id:
+            cursor.execute(sql_query('''
+                UPDATE products SET name=?, sku=?, description=?, price=?, discount=?, colors=?, total_stock=?, color_stock=?, image_url=?, category=?, subcategory=?
+                WHERE id=?
+            '''), (name, sku, description, price, discount, colors, total_stock, color_stock, image_url, category, subcategory, product_id))
+        else:
+            created_expr = "NOW()" if use_postgres() else "datetime('now', 'localtime')"
+            cursor.execute(sql_query(f'''
                 INSERT INTO products (name, sku, description, price, discount, colors, total_stock, color_stock, image_url, category, subcategory, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))
-            ''', (name, sku, description, price, discount, colors, total_stock, color_stock, image_url, category, subcategory))
-        except sqlite3.IntegrityError:
-            flash('Erro: Já existe um produto cadastrado com este SKU.', 'error')
-            conn.close()
-            return redirect(url_for('admin'))
-            
-    conn.commit()
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, {created_expr})
+            '''), (name, sku, description, price, discount, colors, total_stock, color_stock, image_url, category, subcategory))
+
+        conn.commit()
+    except (sqlite3.IntegrityError, psycopg2.IntegrityError):
+        conn.rollback()
+        flash('Erro: Já existe um produto cadastrado com este SKU.', 'error')
+        conn.close()
+        return redirect(url_for('admin'))
+
     conn.close()
     flash('Produto salvo com sucesso!', 'success')
     return redirect(url_for('admin'))
+
 
 @app.route('/delete_product/<int:id>', methods=['POST'])
 def delete_product(id):
     if 'collaborator' not in session:
         return redirect(url_for('login'))
 
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-    cursor.execute("DELETE FROM products WHERE id = ?", (id,))
+    conn = get_db_connection()
+    cursor = get_cursor(conn)
+    cursor.execute(sql_query("DELETE FROM products WHERE id = ?"), (id,))
     conn.commit()
     conn.close()
     flash('Produto excluído com sucesso!', 'success')
     return redirect(url_for('admin'))
+
 
 @app.route('/admin/add_user', methods=['POST'])
 def add_user():
@@ -330,31 +426,34 @@ def add_user():
 
     hashed_password = generate_password_hash(password)
 
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
+    conn = get_db_connection()
+    cursor = get_cursor(conn)
     try:
-        cursor.execute("INSERT INTO users (username, password) VALUES (?, ?)", (username, hashed_password))
+        cursor.execute(sql_query("INSERT INTO users (username, password) VALUES (?, ?)"), (username, hashed_password))
         conn.commit()
         flash('Colaborador cadastrado com sucesso!', 'success')
-    except sqlite3.IntegrityError:
+    except (sqlite3.IntegrityError, psycopg2.IntegrityError):
+        conn.rollback()
         flash('Erro: Nome de usuário já cadastrado no sistema.', 'error')
     finally:
         conn.close()
 
     return redirect(url_for('admin'))
 
+
 @app.route('/admin/delete_user/<int:id>', methods=['POST'])
 def delete_user(id):
     if 'collaborator' not in session:
         return redirect(url_for('login'))
 
-    conn = sqlite3.connect(DB_NAME)
-    cursor = conn.cursor()
-    cursor.execute("DELETE FROM users WHERE id = ?", (id,))
+    conn = get_db_connection()
+    cursor = get_cursor(conn)
+    cursor.execute(sql_query("DELETE FROM users WHERE id = ?"), (id,))
     conn.commit()
     conn.close()
     flash('Colaborador removido com sucesso!', 'success')
     return redirect(url_for('admin'))
+
 
 if __name__ == '__main__':
     port = int(os.environ.get("PORT", 5000))
