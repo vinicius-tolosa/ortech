@@ -30,14 +30,14 @@
             <li><a href="/categoria/relogio/smartwatch" onclick="closeMobileMenu(this)">Smartwatches</a></li>
             <li><a href="/categoria/acessorio/celular" onclick="closeMobileMenu(this)">Acessórios Celular</a></li>
             <li class="mobile-only-actions">
-
-                
                 <form class="search-form" action="/" method="GET">
-                <input type="text" name="search" placeholder="Pesquisar Produtos:" value="{{ request.args.get('search', '') }}">
-                <button type="submit" class="theme-btn">🔍</button>
-            </form>
-                <button type="button" class="theme-btn" onclick="toggleTheme()">🌓 Tema</button>
-                <a href="/login" class="admin-link" target="_blank">Painel Colaborador</a>
+                    <input type="text" name="search" placeholder="Pesquisar Produtos:" value="{{ request.args.get('search', '') }}">
+                    <button type="submit" class="theme-btn">🔍</button>
+                </form>
+                <div class="mobile-action-buttons">
+                    <button type="button" class="theme-btn" onclick="toggleTheme()">🌓 Tema</button>
+                    <a href="/login" class="admin-link" target="_blank">Painel Colaborador</a>
+                </div>
             </li>
         </ul>
 
