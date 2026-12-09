@@ -441,6 +441,34 @@ def add_user():
     return redirect(url_for('admin'))
 
 
+@app.route('/admin/change_password/<int:id>', methods=['POST'])
+def change_password(id):
+    if 'collaborator' not in session:
+        return redirect(url_for('login'))
+
+    new_password = request.form.get('updated_password', '')
+    confirm_password = request.form.get('confirm_updated_password', '')
+
+    if new_password != confirm_password:
+        flash('Erro: As senhas digitadas não coincidem.', 'error')
+        return redirect(url_for('admin'))
+
+    if not is_valid_password(new_password):
+        flash('Erro: A senha deve ter pelo menos 8 caracteres, conter letra maiúscula, minúscula, número e caractere especial.', 'error')
+        return redirect(url_for('admin'))
+
+    hashed_password = generate_password_hash(new_password)
+
+    conn = get_db_connection()
+    cursor = get_cursor(conn)
+    cursor.execute(sql_query("UPDATE users SET password = ? WHERE id = ?"), (hashed_password, id))
+    conn.commit()
+    conn.close()
+
+    flash('Senha alterada com sucesso!', 'success')
+    return redirect(url_for('admin'))
+
+
 @app.route('/admin/delete_user/<int:id>', methods=['POST'])
 def delete_user(id):
     if 'collaborator' not in session:
