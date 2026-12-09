@@ -122,10 +122,14 @@ def init_db():
             CREATE TABLE IF NOT EXISTS products (
                 id SERIAL PRIMARY KEY,
                 name TEXT NOT NULL,
+                subtitle TEXT,
                 sku TEXT UNIQUE NOT NULL,
                 description TEXT,
                 price DOUBLE PRECISION NOT NULL,
                 discount DOUBLE PRECISION DEFAULT 0,
+                warranty TEXT,
+                installments_interest_free INTEGER DEFAULT 0,
+                installments_with_interest INTEGER DEFAULT 0,
                 colors TEXT,
                 total_stock INTEGER DEFAULT 0,
                 color_stock TEXT,
@@ -137,7 +141,11 @@ def init_db():
         ''')
 
         for col_sql in [
+            "ALTER TABLE products ADD COLUMN IF NOT EXISTS subtitle TEXT",
             "ALTER TABLE products ADD COLUMN IF NOT EXISTS description TEXT",
+            "ALTER TABLE products ADD COLUMN IF NOT EXISTS warranty TEXT",
+            "ALTER TABLE products ADD COLUMN IF NOT EXISTS installments_interest_free INTEGER DEFAULT 0",
+            "ALTER TABLE products ADD COLUMN IF NOT EXISTS installments_with_interest INTEGER DEFAULT 0",
             "ALTER TABLE products ADD COLUMN IF NOT EXISTS category TEXT",
             "ALTER TABLE products ADD COLUMN IF NOT EXISTS subcategory TEXT",
             "ALTER TABLE products ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
@@ -156,10 +164,14 @@ def init_db():
             CREATE TABLE IF NOT EXISTS products (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
+                subtitle TEXT,
                 sku TEXT UNIQUE NOT NULL,
                 description TEXT,
                 price REAL NOT NULL,
                 discount REAL DEFAULT 0,
+                warranty TEXT,
+                installments_interest_free INTEGER DEFAULT 0,
+                installments_with_interest INTEGER DEFAULT 0,
                 colors TEXT,
                 total_stock INTEGER DEFAULT 0,
                 color_stock TEXT,
@@ -170,25 +182,20 @@ def init_db():
             )
         ''')
 
-        try:
-            cursor.execute("ALTER TABLE products ADD COLUMN description TEXT")
-        except sqlite3.OperationalError:
-            pass
-
-        try:
-            cursor.execute("ALTER TABLE products ADD COLUMN category TEXT")
-        except sqlite3.OperationalError:
-            pass
-
-        try:
-            cursor.execute("ALTER TABLE products ADD COLUMN subcategory TEXT")
-        except sqlite3.OperationalError:
-            pass
-
-        try:
-            cursor.execute("ALTER TABLE products ADD COLUMN created_at TIMESTAMP DEFAULT ''")
-        except sqlite3.OperationalError:
-            pass
+        for col_sql in [
+            "ALTER TABLE products ADD COLUMN subtitle TEXT",
+            "ALTER TABLE products ADD COLUMN description TEXT",
+            "ALTER TABLE products ADD COLUMN warranty TEXT",
+            "ALTER TABLE products ADD COLUMN installments_interest_free INTEGER DEFAULT 0",
+            "ALTER TABLE products ADD COLUMN installments_with_interest INTEGER DEFAULT 0",
+            "ALTER TABLE products ADD COLUMN category TEXT",
+            "ALTER TABLE products ADD COLUMN subcategory TEXT",
+            "ALTER TABLE products ADD COLUMN created_at TIMESTAMP DEFAULT ''",
+        ]:
+            try:
+                cursor.execute(col_sql)
+            except sqlite3.OperationalError:
+                pass
 
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS users (
@@ -298,7 +305,6 @@ def detalhe_produto(product_id):
     if not product:
         return "Produto não encontrado", 404
 
-    # Corrigido para carregar 'produto.html' corretamente
     return render_template('produto.html', product=product)
 
 
@@ -322,7 +328,6 @@ def admin():
     users = fetch_all_rows(cursor)
 
     conn.close()
-    # Mantido como 'admin_2.html' conforme o nome real do seu ficheiro
     return render_template('admin_2.html', products=products, users=users)
 
 
@@ -333,10 +338,14 @@ def save_product():
 
     product_id = request.form.get('product_id')
     name = request.form.get('name')
+    subtitle = request.form.get('subtitle', '').strip()
     sku = request.form.get('sku')
     description = request.form.get('description', '')
-    price = float(request.form.get('price', 0))
-    discount = float(request.form.get('discount', 0))
+    price = float(request.form.get('price', 0) or 0)
+    discount = float(request.form.get('discount', 0) or 0)
+    warranty = request.form.get('warranty', '').strip()
+    installments_interest_free = int(request.form.get('installments_interest_free', 0) or 0)
+    installments_with_interest = int(request.form.get('installments_with_interest', 0) or 0)
     colors = request.form.get('colors', '')
     total_stock = int(request.form.get('total_stock', 0) or 0)
     color_stock = request.form.get('color_stock', '')
@@ -376,15 +385,15 @@ def save_product():
     try:
         if product_id:
             cursor.execute(sql_query('''
-                UPDATE products SET name=?, sku=?, description=?, price=?, discount=?, colors=?, total_stock=?, color_stock=?, image_url=?, category=?, subcategory=?
+                UPDATE products SET name=?, subtitle=?, sku=?, description=?, price=?, discount=?, warranty=?, installments_interest_free=?, installments_with_interest=?, colors=?, total_stock=?, color_stock=?, image_url=?, category=?, subcategory=?
                 WHERE id=?
-            '''), (name, sku, description, price, discount, colors, total_stock, color_stock, image_url, category, subcategory, product_id))
+            '''), (name, subtitle, sku, description, price, discount, warranty, installments_interest_free, installments_with_interest, colors, total_stock, color_stock, image_url, category, subcategory, product_id))
         else:
             created_expr = "NOW()" if use_postgres() else "datetime('now', 'localtime')"
             cursor.execute(sql_query(f'''
-                INSERT INTO products (name, sku, description, price, discount, colors, total_stock, color_stock, image_url, category, subcategory, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, {created_expr})
-            '''), (name, sku, description, price, discount, colors, total_stock, color_stock, image_url, category, subcategory))
+                INSERT INTO products (name, subtitle, sku, description, price, discount, warranty, installments_interest_free, installments_with_interest, colors, total_stock, color_stock, image_url, category, subcategory, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, {created_expr})
+            '''), (name, subtitle, sku, description, price, discount, warranty, installments_interest_free, installments_with_interest, colors, total_stock, color_stock, image_url, category, subcategory))
 
         conn.commit()
     except (sqlite3.IntegrityError, psycopg2.IntegrityError):
