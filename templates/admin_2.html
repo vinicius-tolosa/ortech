@@ -186,7 +186,12 @@
                         <tr>
                             <td>{{ user.id }}</td>
                             <td>{{ user.username }}</td>
-                            <td>
+                            <td style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                                <button type="button" class="btn-card-edit"
+                                    style="padding: 6px 12px; font-size: 12px;"
+                                    data-user-id="{{ user.id }}"
+                                    data-username="{{ user.username }}"
+                                    onclick="openPasswordModalFromButton(this)">Alterar Senha</button>
                                 {% if user.username != 'admin' %}
                                 <form action="/admin/delete_user/{{ user.id }}" method="POST" style="display:inline;">
                                     <button type="submit" class="btn-delete" onclick="return confirm('Remover acesso deste colaborador?')">Remover</button>
@@ -301,6 +306,32 @@
             </form>
         </div>
     </div>
+
+    <!-- Modal de Alteração de Senha do Colaborador -->
+    <div class="modal-overlay" id="passwordModal">
+        <div class="modal-content" style="max-width: 460px;">
+            <button type="button" class="modal-close" onclick="closePasswordModal()">&times;</button>
+            <h3 style="margin-bottom: 10px;">Alterar Senha</h3>
+            <p style="margin-bottom: 20px; font-size: 14px; opacity: 0.8;">
+                Colaborador: <strong id="password-modal-username"></strong>
+            </p>
+            <form id="passwordChangeForm" method="POST">
+                <div class="form-grid" style="grid-template-columns: 1fr;">
+                    <div class="form-group">
+                        <label>Nova Senha Segura</label>
+                        <input type="password" name="updated_password" id="updated-password-input" required placeholder="Mínimo 8 caracteres">
+                        <span class="password-hints">Requer maiúscula, minúscula, número e caractere especial.</span>
+                    </div>
+                    <div class="form-group">
+                        <label>Confirmar Nova Senha</label>
+                        <input type="password" name="confirm_updated_password" id="confirm-updated-password-input" required placeholder="Repita a nova senha">
+                    </div>
+                </div>
+                <button type="submit" class="btn-submit" style="margin-top: 15px; width: 100%;">Atualizar Senha</button>
+            </form>
+        </div>
+    </div>
+
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>
