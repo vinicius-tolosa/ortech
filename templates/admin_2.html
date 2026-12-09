@@ -29,46 +29,7 @@
           {% endif %}
         {% endwith %}
 
-        <div class="card-form">
-            <h3>Editar Banner Principal da Loja</h3>
-            <form action="/admin/save_hero" method="POST" enctype="multipart/form-data">
-                <input type="hidden" name="existing_hero_image" value="{{ hero_banner.image_url if hero_banner and hero_banner.image_url else '' }}">
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label>Título do Banner</label>
-                        <input type="text" name="hero_title" required value="{{ hero_banner.title if hero_banner and hero_banner.title else 'Ortech Quantum' }}" placeholder="Ex: Ortech Quantum">
-                    </div>
-                    <div class="form-group">
-                        <label>Palavra em Destaque (Amarelo)</label>
-                        <input type="text" name="hero_highlight" value="{{ hero_banner.highlight if hero_banner and hero_banner.highlight is not none else 'Series' }}" placeholder="Ex: Series">
-                    </div>
-                    <div class="form-group" style="grid-column: 1 / -1;">
-                        <label>Descrição do Banner</label>
-                        <textarea name="hero_subtitle" class="form-control" rows="3" required placeholder="Escreva o texto que aparece abaixo do título no banner...">{{ hero_banner.subtitle if hero_banner and hero_banner.subtitle else 'Precisão absoluta em cada segundo. Conheça nossa nova linha de relógios inteligentes desenvolvida para o seu estilo de vida dinâmico.' }}</textarea>
-                    </div>
-                    <div class="form-group" style="grid-column: 1 / -1;">
-                        <label>Imagem de Fundo do Banner (Opcional — mantém a atual se não enviar nova)</label>
-                        <input type="file" name="hero_image_file" accept="image/*">
-                        <span class="password-hints">
-                            Imagem atual:
-                            {% if hero_banner and hero_banner.image_url %}
-                                <a href="{{ hero_banner.image_url }}" target="_blank" style="color: inherit;">Imagem personalizada (Google Drive)</a>
-                            {% else %}
-                                Padrão (gem.jpg)
-                            {% endif %}
-                        </span>
-                        {% if hero_banner and hero_banner.image_url %}
-                        <label style="display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 500; cursor: pointer;">
-                            <input type="checkbox" name="reset_hero_image" value="1">
-                            Voltar para a imagem padrão (gem.jpg)
-                        </label>
-                        {% endif %}
-                    </div>
-                </div>
-                <button type="submit" class="btn-submit">Salvar Banner Principal</button>
-            </form>
-        </div>
-
+        <!-- Área de Cadastro de Novo Produto -->
         <div class="card-form">
             <h3>Adicionar Novo Produto</h3>
             <form action="/save_product" method="POST" enctype="multipart/form-data">
@@ -176,6 +137,55 @@
             </form>
         </div>
 
+        <!-- Área de Edição do que Já Existe no Site (Banner Principal) -->
+        <div class="header-section">
+            <h2>Editar Conteúdo Existente no Site</h2>
+        </div>
+
+        <div class="card-form">
+            <h3>Banner Principal Atual da Home</h3>
+            <form action="/admin/save_hero" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="existing_hero_image" id="hero-existing-image-input" value="{{ hero_banner.image_url if hero_banner and hero_banner.image_url else '' }}">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Título do Banner</label>
+                        <input type="text" name="hero_title" required value="{{ hero_banner.title if hero_banner and hero_banner.title else 'Ortech Quantum' }}" placeholder="Ex: Ortech Quantum">
+                    </div>
+                    <div class="form-group">
+                        <label>Palavra em Destaque (Amarelo)</label>
+                        <input type="text" name="hero_highlight" value="{{ hero_banner.highlight if hero_banner and hero_banner.highlight is not none else 'Series' }}" placeholder="Ex: Series">
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label>Descrição do Banner</label>
+                        <textarea name="hero_subtitle" class="form-control" rows="3" required placeholder="Escreva o texto que aparece abaixo do título no banner...">{{ hero_banner.subtitle if hero_banner and hero_banner.subtitle else 'Precisão absoluta em cada segundo. Conheça nossa nova linha de relógios inteligentes desenvolvida para o seu estilo de vida dinâmico.' }}</textarea>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label>Imagem do Banner Atual (Clique para alterar ou remover a imagem atual)</label>
+                    <div class="photo-grid-container">
+                        <div class="photo-slot main-slot {% if hero_banner and hero_banner.image_url %}has-image{% else %}has-image{% endif %}" id="hero-slot-1">
+                            <span class="slot-number">Banner</span>
+                            <span class="add-badge">+</span>
+                            <input type="file" name="hero_image_file" accept="image/*" onchange="previewHeroSlotImage(this)">
+                            <button type="button" class="remove-photo" onclick="clearHeroSlot(event)">×</button>
+                            <img src="{{ hero_banner.image_url if hero_banner and hero_banner.image_url else url_for('static', filename='gem.jpg') }}" alt="Banner atual do site">
+                        </div>
+                    </div>
+                    <span class="password-hints" style="display: block; margin-top: 8px;">
+                        {% if hero_banner and hero_banner.image_url %}
+                            Usando imagem personalizada enviada para o Google Drive. Clique em <strong>×</strong> para voltar ao padrão (gem.jpg) ou selecione um novo arquivo.
+                        {% else %}
+                            Usando imagem padrão do site (gem.jpg). Clique no slot para enviar uma nova imagem.
+                        {% endif %}
+                    </span>
+                </div>
+
+                <button type="submit" class="btn-submit">Salvar Alterações do Banner</button>
+            </form>
+        </div>
+
+        <!-- Área de Edição de Produtos Já Cadastrados -->
         <div class="header-section">
             <h2>Gerenciar Produtos Cadastrados</h2>
         </div>
