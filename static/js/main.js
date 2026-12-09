@@ -8,6 +8,26 @@ window.toggleTheme = function() {
     localStorage.setItem('theme', newTheme);
 };
 
+window.previewHeroImage = function(input) {
+    const previewContainer = document.getElementById('hero-image-preview');
+    if (!previewContainer || !input || !input.files || !input.files[0]) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        previewContainer.innerHTML = '';
+        const img = document.createElement('img');
+        img.src = e.target.result;
+        img.alt = 'Pré-visualização do banner';
+        img.style.maxWidth = '280px';
+        img.style.maxHeight = '140px';
+        img.style.objectFit = 'cover';
+        img.style.borderRadius = '8px';
+        img.style.marginTop = '10px';
+        previewContainer.appendChild(img);
+    };
+    reader.readAsDataURL(input.files[0]);
+};
+
 document.addEventListener("DOMContentLoaded", function() {
     const catalogSliders = document.querySelectorAll('.product-slider');
     catalogSliders.forEach(slider => {
