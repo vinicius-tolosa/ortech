@@ -21,6 +21,13 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
 DRIVE_FOLDER_ID = os.environ.get('GOOGLE_DRIVE_FOLDER_ID', '')
 SCOPES = ['https://www.googleapis.com/auth/drive.file']
 
+DEFAULT_HERO_TITLE = 'Ortech Quantum'
+DEFAULT_HERO_HIGHLIGHT = 'Series'
+DEFAULT_HERO_SUBTITLE = (
+    'Precisão absoluta em cada segundo. Conheça nossa nova linha de relógios '
+    'inteligentes desenvolvida para o seu estilo de vida dinâmico.'
+)
+
 
 def use_postgres():
     return bool(DATABASE_URL)
@@ -113,6 +120,37 @@ def upload_to_drive(file_storage):
     return f"https://lh3.googleusercontent.com/d/{file_id}"
 
 
+def get_hero_banner(conn=None):
+    close_after = False
+    if conn is None:
+        conn = get_db_connection()
+        close_after = True
+
+    cursor = get_cursor(conn, dictionary=True)
+    cursor.execute(sql_query("SELECT * FROM hero_banner WHERE id = ?"), (1,))
+    banner = fetch_one_row(cursor)
+
+    if close_after:
+        conn.close()
+
+    if not banner:
+        return {
+            'id': 1,
+            'title': DEFAULT_HERO_TITLE,
+            'highlight': DEFAULT_HERO_HIGHLIGHT,
+            'subtitle': DEFAULT_HERO_SUBTITLE,
+            'image_url': '',
+        }
+
+    return {
+        'id': banner.get('id', 1),
+        'title': banner.get('title') or DEFAULT_HERO_TITLE,
+        'highlight': banner.get('highlight') if banner.get('highlight') is not None else DEFAULT_HERO_HIGHLIGHT,
+        'subtitle': banner.get('subtitle') or DEFAULT_HERO_SUBTITLE,
+        'image_url': banner.get('image_url') or '',
+    }
+
+
 def init_db():
     conn = get_db_connection()
     cursor = get_cursor(conn)
@@ -159,6 +197,22 @@ def init_db():
                 password TEXT NOT NULL
             )
         ''')
+
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS hero_banner (
+                id INTEGER PRIMARY KEY,
+                title TEXT,
+                highlight TEXT,
+                subtitle TEXT,
+                image_url TEXT
+            )
+        ''')
+
+        cursor.execute('''
+            INSERT INTO hero_banner (id, title, highlight, subtitle, image_url)
+            VALUES (%s, %s, %s, %s, %s)
+            ON CONFLICT (id) DO NOTHING
+        ''', (1, DEFAULT_HERO_TITLE, DEFAULT_HERO_HIGHLIGHT, DEFAULT_HERO_SUBTITLE, ''))
     else:
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS products (
@@ -205,6 +259,21 @@ def init_db():
             )
         ''')
 
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS hero_banner (
+                id INTEGER PRIMARY KEY,
+                title TEXT,
+                highlight TEXT,
+                subtitle TEXT,
+                image_url TEXT
+            )
+        ''')
+
+        cursor.execute('''
+            INSERT OR IGNORE INTO hero_banner (id, title, highlight, subtitle, image_url)
+            VALUES (?, ?, ?, ?, ?)
+        ''', (1, DEFAULT_HERO_TITLE, DEFAULT_HERO_HIGHLIGHT, DEFAULT_HERO_SUBTITLE, ''))
+
     conn.commit()
     conn.close()
 
@@ -243,8 +312,9 @@ def index():
         cursor.execute("SELECT * FROM products")
 
     products = fetch_all_rows(cursor)
+    hero_banner = get_hero_banner(conn)
     conn.close()
-    return render_template('index.html', products=products)
+    return render_template('index.html', products=products, hero_banner=hero_banner)
 
 
 # Rotas Dedicadas para Categorias e Subcategorias
@@ -327,8 +397,68 @@ def admin():
     cursor.execute("SELECT id, username FROM users")
     users = fetch_all_rows(cursor)
 
+    hero_banner = get_hero_banner(conn)
+
     conn.close()
-    return render_template('admin_2.html', products=products, users=users)
+    return render_template('admin_2.html', products=products, users=users, hero_banner=hero_banner)
+
+
+@app.route('/admin/save_hero', methods=['POST'])
+def save_hero():
+    if 'collaborator' not in session:
+        return redirect(url_for('login'))
+
+    title = request.form.get('hero_title', '').strip() or DEFAULT_HERO_TITLE
+    highlight = request.form.get('hero_highlight', '').strip()
+    subtitle = request.form.get('hero_subtitle', '').strip() or DEFAULT_HERO_SUBTITLE
+    existing_image = request.form.get('existing_hero_image', '').strip()
+    reset_default_image = request.form.get('reset_hero_image') == '1'
+
+    image_url = '' if reset_default_image else existing_image
+    hero_file = request.files.get('hero_image_file')
+
+    if hero_file and hero_file.filename != '':
+        if not allowed_file(hero_file.filename):
+            flash('Erro: Formato de imagem do banner inválido. Use PNG, JPG, JPEG ou WEBP.', 'error')
+            return redirect(url_for('admin'))
+        try:
+            image_url = upload_to_drive(hero_file)
+        except Exception as e:
+            flash(f'Erro ao enviar imagem do banner para o Google Drive: {str(e)}', 'error')
+            return redirect(url_for('admin'))
+
+    conn = get_db_connection()
+    cursor = get_cursor(conn)
+
+    if use_postgres():
+        cursor.execute('''
+            INSERT INTO hero_banner (id, title, highlight, subtitle, image_url)
+            VALUES (%s, %s, %s, %s, %s)
+            ON CONFLICT (id) DO UPDATE SET
+                title = EXCLUDED.title,
+                highlight = EXCLUDED.highlight,
+                subtitle = EXCLUDED.subtitle,
+                image_url = EXCLUDED.image_url
+        ''', (1, title, highlight, subtitle, image_url))
+    else:
+        cursor.execute(sql_query("SELECT id FROM hero_banner WHERE id = ?"), (1,))
+        existing_row = cursor.fetchone()
+        if existing_row:
+            cursor.execute(sql_query('''
+                UPDATE hero_banner
+                SET title = ?, highlight = ?, subtitle = ?, image_url = ?
+                WHERE id = ?
+            '''), (title, highlight, subtitle, image_url, 1))
+        else:
+            cursor.execute(sql_query('''
+                INSERT INTO hero_banner (id, title, highlight, subtitle, image_url)
+                VALUES (?, ?, ?, ?, ?)
+            '''), (1, title, highlight, subtitle, image_url))
+
+    conn.commit()
+    conn.close()
+    flash('Banner principal atualizado com sucesso!', 'success')
+    return redirect(url_for('admin'))
 
 
 @app.route('/save_product', methods=['POST'])
