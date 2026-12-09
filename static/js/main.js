@@ -8,24 +8,61 @@ window.toggleTheme = function() {
     localStorage.setItem('theme', newTheme);
 };
 
-window.previewHeroImage = function(input) {
-    const previewContainer = document.getElementById('hero-image-preview');
-    if (!previewContainer || !input || !input.files || !input.files[0]) return;
+window.previewHeroSlotImage = function(input) {
+    const slot = document.getElementById('hero-slot-1');
+    const existingInput = document.getElementById('hero-existing-image-input');
+    const resetFlag = document.getElementById('reset-hero-image-input');
 
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        previewContainer.innerHTML = '';
-        const img = document.createElement('img');
-        img.src = e.target.result;
-        img.alt = 'Pré-visualização do banner';
-        img.style.maxWidth = '280px';
-        img.style.maxHeight = '140px';
-        img.style.objectFit = 'cover';
-        img.style.borderRadius = '8px';
-        img.style.marginTop = '10px';
-        previewContainer.appendChild(img);
-    };
-    reader.readAsDataURL(input.files[0]);
+    if (slot && input && input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            let img = slot.querySelector('img');
+            if (!img) {
+                img = document.createElement('img');
+                slot.appendChild(img);
+            }
+            img.src = e.target.result;
+            slot.classList.add('has-image');
+            if (resetFlag) resetFlag.value = '0';
+        };
+        reader.readAsDataURL(input.files[0]);
+    } else if (existingInput && !existingInput.value && slot) {
+        const img = slot.querySelector('img');
+        if (img) img.remove();
+        slot.classList.remove('has-image');
+    }
+};
+
+window.clearHeroSlot = function(event) {
+    event.stopPropagation();
+    const slot = document.getElementById('hero-slot-1');
+    const existingInput = document.getElementById('hero-existing-image-input');
+    let resetFlag = document.getElementById('reset-hero-image-input');
+    const form = slot ? slot.closest('form') : null;
+
+    if (slot) {
+        const input = slot.querySelector('input[type="file"]');
+        if (input) input.value = '';
+        const img = slot.querySelector('img');
+        if (img) img.remove();
+        slot.classList.remove('has-image');
+    }
+
+    if (existingInput) {
+        existingInput.value = '';
+    }
+
+    if (!resetFlag && form) {
+        resetFlag = document.createElement('input');
+        resetFlag.type = 'hidden';
+        resetFlag.name = 'reset_hero_image';
+        resetFlag.id = 'reset-hero-image-input';
+        form.appendChild(resetFlag);
+    }
+
+    if (resetFlag) {
+        resetFlag.value = '1';
+    }
 };
 
 document.addEventListener("DOMContentLoaded", function() {
