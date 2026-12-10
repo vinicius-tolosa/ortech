@@ -27,6 +27,14 @@ DEFAULT_HERO_SUBTITLE = (
     'Precisão absoluta em cada segundo. Conheça nossa nova linha de relógios '
     'inteligentes desenvolvida para o seu estilo de vida dinâmico.'
 )
+DEFAULT_BADGE_1_TITLE = 'QUALIDADE PREMIUM'
+DEFAULT_BADGE_1_SUB = 'Materiais selecionados'
+DEFAULT_BADGE_2_TITLE = 'BATERIA DE LONGA DURAÇÃO'
+DEFAULT_BADGE_2_SUB = 'Até 7 dias de autonomia'
+DEFAULT_BADGE_3_TITLE = 'RESISTENTE À ÁGUA'
+DEFAULT_BADGE_3_SUB = 'Proteção IP68'
+DEFAULT_BADGE_4_TITLE = 'MONITORAMENTO COMPLETO'
+DEFAULT_BADGE_4_SUB = 'Saúde e bem-estar'
 
 
 def use_postgres():
@@ -140,6 +148,14 @@ def get_hero_banner(conn=None):
             'highlight': DEFAULT_HERO_HIGHLIGHT,
             'subtitle': DEFAULT_HERO_SUBTITLE,
             'image_url': '',
+            'badge_1_title': DEFAULT_BADGE_1_TITLE,
+            'badge_1_sub': DEFAULT_BADGE_1_SUB,
+            'badge_2_title': DEFAULT_BADGE_2_TITLE,
+            'badge_2_sub': DEFAULT_BADGE_2_SUB,
+            'badge_3_title': DEFAULT_BADGE_3_TITLE,
+            'badge_3_sub': DEFAULT_BADGE_3_SUB,
+            'badge_4_title': DEFAULT_BADGE_4_TITLE,
+            'badge_4_sub': DEFAULT_BADGE_4_SUB,
         }
 
     return {
@@ -148,6 +164,14 @@ def get_hero_banner(conn=None):
         'highlight': banner.get('highlight') if banner.get('highlight') is not None else DEFAULT_HERO_HIGHLIGHT,
         'subtitle': banner.get('subtitle') or DEFAULT_HERO_SUBTITLE,
         'image_url': banner.get('image_url') or '',
+        'badge_1_title': banner.get('badge_1_title') or DEFAULT_BADGE_1_TITLE,
+        'badge_1_sub': banner.get('badge_1_sub') or DEFAULT_BADGE_1_SUB,
+        'badge_2_title': banner.get('badge_2_title') or DEFAULT_BADGE_2_TITLE,
+        'badge_2_sub': banner.get('badge_2_sub') or DEFAULT_BADGE_2_SUB,
+        'badge_3_title': banner.get('badge_3_title') or DEFAULT_BADGE_3_TITLE,
+        'badge_3_sub': banner.get('badge_3_sub') or DEFAULT_BADGE_3_SUB,
+        'badge_4_title': banner.get('badge_4_title') or DEFAULT_BADGE_4_TITLE,
+        'badge_4_sub': banner.get('badge_4_sub') or DEFAULT_BADGE_4_SUB,
     }
 
 
@@ -204,15 +228,43 @@ def init_db():
                 title TEXT,
                 highlight TEXT,
                 subtitle TEXT,
-                image_url TEXT
+                image_url TEXT,
+                badge_1_title TEXT,
+                badge_1_sub TEXT,
+                badge_2_title TEXT,
+                badge_2_sub TEXT,
+                badge_3_title TEXT,
+                badge_3_sub TEXT,
+                badge_4_title TEXT,
+                badge_4_sub TEXT
             )
         ''')
 
+        for hero_col_sql in [
+            "ALTER TABLE hero_banner ADD COLUMN IF NOT EXISTS badge_1_title TEXT",
+            "ALTER TABLE hero_banner ADD COLUMN IF NOT EXISTS badge_1_sub TEXT",
+            "ALTER TABLE hero_banner ADD COLUMN IF NOT EXISTS badge_2_title TEXT",
+            "ALTER TABLE hero_banner ADD COLUMN IF NOT EXISTS badge_2_sub TEXT",
+            "ALTER TABLE hero_banner ADD COLUMN IF NOT EXISTS badge_3_title TEXT",
+            "ALTER TABLE hero_banner ADD COLUMN IF NOT EXISTS badge_3_sub TEXT",
+            "ALTER TABLE hero_banner ADD COLUMN IF NOT EXISTS badge_4_title TEXT",
+            "ALTER TABLE hero_banner ADD COLUMN IF NOT EXISTS badge_4_sub TEXT",
+        ]:
+            cursor.execute(hero_col_sql)
+
         cursor.execute('''
-            INSERT INTO hero_banner (id, title, highlight, subtitle, image_url)
-            VALUES (%s, %s, %s, %s, %s)
+            INSERT INTO hero_banner (
+                id, title, highlight, subtitle, image_url,
+                badge_1_title, badge_1_sub, badge_2_title, badge_2_sub,
+                badge_3_title, badge_3_sub, badge_4_title, badge_4_sub
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (id) DO NOTHING
-        ''', (1, DEFAULT_HERO_TITLE, DEFAULT_HERO_HIGHLIGHT, DEFAULT_HERO_SUBTITLE, ''))
+        ''', (
+            1, DEFAULT_HERO_TITLE, DEFAULT_HERO_HIGHLIGHT, DEFAULT_HERO_SUBTITLE, '',
+            DEFAULT_BADGE_1_TITLE, DEFAULT_BADGE_1_SUB, DEFAULT_BADGE_2_TITLE, DEFAULT_BADGE_2_SUB,
+            DEFAULT_BADGE_3_TITLE, DEFAULT_BADGE_3_SUB, DEFAULT_BADGE_4_TITLE, DEFAULT_BADGE_4_SUB
+        ))
     else:
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS products (
@@ -265,14 +317,45 @@ def init_db():
                 title TEXT,
                 highlight TEXT,
                 subtitle TEXT,
-                image_url TEXT
+                image_url TEXT,
+                badge_1_title TEXT,
+                badge_1_sub TEXT,
+                badge_2_title TEXT,
+                badge_2_sub TEXT,
+                badge_3_title TEXT,
+                badge_3_sub TEXT,
+                badge_4_title TEXT,
+                badge_4_sub TEXT
             )
         ''')
 
+        for hero_col_sql in [
+            "ALTER TABLE hero_banner ADD COLUMN badge_1_title TEXT",
+            "ALTER TABLE hero_banner ADD COLUMN badge_1_sub TEXT",
+            "ALTER TABLE hero_banner ADD COLUMN badge_2_title TEXT",
+            "ALTER TABLE hero_banner ADD COLUMN badge_2_sub TEXT",
+            "ALTER TABLE hero_banner ADD COLUMN badge_3_title TEXT",
+            "ALTER TABLE hero_banner ADD COLUMN badge_3_sub TEXT",
+            "ALTER TABLE hero_banner ADD COLUMN badge_4_title TEXT",
+            "ALTER TABLE hero_banner ADD COLUMN badge_4_sub TEXT",
+        ]:
+            try:
+                cursor.execute(hero_col_sql)
+            except sqlite3.OperationalError:
+                pass
+
         cursor.execute('''
-            INSERT OR IGNORE INTO hero_banner (id, title, highlight, subtitle, image_url)
-            VALUES (?, ?, ?, ?, ?)
-        ''', (1, DEFAULT_HERO_TITLE, DEFAULT_HERO_HIGHLIGHT, DEFAULT_HERO_SUBTITLE, ''))
+            INSERT OR IGNORE INTO hero_banner (
+                id, title, highlight, subtitle, image_url,
+                badge_1_title, badge_1_sub, badge_2_title, badge_2_sub,
+                badge_3_title, badge_3_sub, badge_4_title, badge_4_sub
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            1, DEFAULT_HERO_TITLE, DEFAULT_HERO_HIGHLIGHT, DEFAULT_HERO_SUBTITLE, '',
+            DEFAULT_BADGE_1_TITLE, DEFAULT_BADGE_1_SUB, DEFAULT_BADGE_2_TITLE, DEFAULT_BADGE_2_SUB,
+            DEFAULT_BADGE_3_TITLE, DEFAULT_BADGE_3_SUB, DEFAULT_BADGE_4_TITLE, DEFAULT_BADGE_4_SUB
+        ))
 
     conn.commit()
     conn.close()
@@ -411,6 +494,14 @@ def save_hero():
     title = request.form.get('hero_title', '').strip() or DEFAULT_HERO_TITLE
     highlight = request.form.get('hero_highlight', '').strip()
     subtitle = request.form.get('hero_subtitle', '').strip() or DEFAULT_HERO_SUBTITLE
+    badge_1_title = request.form.get('badge_1_title', '').strip() or DEFAULT_BADGE_1_TITLE
+    badge_1_sub = request.form.get('badge_1_sub', '').strip() or DEFAULT_BADGE_1_SUB
+    badge_2_title = request.form.get('badge_2_title', '').strip() or DEFAULT_BADGE_2_TITLE
+    badge_2_sub = request.form.get('badge_2_sub', '').strip() or DEFAULT_BADGE_2_SUB
+    badge_3_title = request.form.get('badge_3_title', '').strip() or DEFAULT_BADGE_3_TITLE
+    badge_3_sub = request.form.get('badge_3_sub', '').strip() or DEFAULT_BADGE_3_SUB
+    badge_4_title = request.form.get('badge_4_title', '').strip() or DEFAULT_BADGE_4_TITLE
+    badge_4_sub = request.form.get('badge_4_sub', '').strip() or DEFAULT_BADGE_4_SUB
     existing_image = request.form.get('existing_hero_image', '').strip()
     reset_default_image = request.form.get('reset_hero_image') == '1'
 
@@ -432,28 +523,58 @@ def save_hero():
 
     if use_postgres():
         cursor.execute('''
-            INSERT INTO hero_banner (id, title, highlight, subtitle, image_url)
-            VALUES (%s, %s, %s, %s, %s)
+            INSERT INTO hero_banner (
+                id, title, highlight, subtitle, image_url,
+                badge_1_title, badge_1_sub, badge_2_title, badge_2_sub,
+                badge_3_title, badge_3_sub, badge_4_title, badge_4_sub
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (id) DO UPDATE SET
                 title = EXCLUDED.title,
                 highlight = EXCLUDED.highlight,
                 subtitle = EXCLUDED.subtitle,
-                image_url = EXCLUDED.image_url
-        ''', (1, title, highlight, subtitle, image_url))
+                image_url = EXCLUDED.image_url,
+                badge_1_title = EXCLUDED.badge_1_title,
+                badge_1_sub = EXCLUDED.badge_1_sub,
+                badge_2_title = EXCLUDED.badge_2_title,
+                badge_2_sub = EXCLUDED.badge_2_sub,
+                badge_3_title = EXCLUDED.badge_3_title,
+                badge_3_sub = EXCLUDED.badge_3_sub,
+                badge_4_title = EXCLUDED.badge_4_title,
+                badge_4_sub = EXCLUDED.badge_4_sub
+        ''', (
+            1, title, highlight, subtitle, image_url,
+            badge_1_title, badge_1_sub, badge_2_title, badge_2_sub,
+            badge_3_title, badge_3_sub, badge_4_title, badge_4_sub
+        ))
     else:
         cursor.execute(sql_query("SELECT id FROM hero_banner WHERE id = ?"), (1,))
         existing_row = cursor.fetchone()
         if existing_row:
             cursor.execute(sql_query('''
                 UPDATE hero_banner
-                SET title = ?, highlight = ?, subtitle = ?, image_url = ?
+                SET title = ?, highlight = ?, subtitle = ?, image_url = ?,
+                    badge_1_title = ?, badge_1_sub = ?, badge_2_title = ?, badge_2_sub = ?,
+                    badge_3_title = ?, badge_3_sub = ?, badge_4_title = ?, badge_4_sub = ?
                 WHERE id = ?
-            '''), (title, highlight, subtitle, image_url, 1))
+            '''), (
+                title, highlight, subtitle, image_url,
+                badge_1_title, badge_1_sub, badge_2_title, badge_2_sub,
+                badge_3_title, badge_3_sub, badge_4_title, badge_4_sub, 1
+            ))
         else:
             cursor.execute(sql_query('''
-                INSERT INTO hero_banner (id, title, highlight, subtitle, image_url)
-                VALUES (?, ?, ?, ?, ?)
-            '''), (1, title, highlight, subtitle, image_url))
+                INSERT INTO hero_banner (
+                    id, title, highlight, subtitle, image_url,
+                    badge_1_title, badge_1_sub, badge_2_title, badge_2_sub,
+                    badge_3_title, badge_3_sub, badge_4_title, badge_4_sub
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            '''), (
+                1, title, highlight, subtitle, image_url,
+                badge_1_title, badge_1_sub, badge_2_title, badge_2_sub,
+                badge_3_title, badge_3_sub, badge_4_title, badge_4_sub
+            ))
 
     conn.commit()
     conn.close()
