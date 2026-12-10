@@ -159,12 +159,48 @@
                         <label>Descrição do Banner</label>
                         <textarea name="hero_subtitle" class="form-control" rows="3" required placeholder="Escreva o texto que aparece abaixo do título no banner...">{{ hero_banner.subtitle if hero_banner and hero_banner.subtitle else 'Precisão absoluta em cada segundo. Conheça nossa nova linha de relógios inteligentes desenvolvida para o seu estilo de vida dinâmico.' }}</textarea>
                     </div>
+
+                    <div class="form-group">
+                        <label>Destaque 1 - Título</label>
+                        <input type="text" name="badge_1_title" value="{{ hero_banner.badge_1_title if hero_banner and hero_banner.badge_1_title else 'QUALIDADE PREMIUM' }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Destaque 1 - Subtítulo</label>
+                        <input type="text" name="badge_1_sub" value="{{ hero_banner.badge_1_sub if hero_banner and hero_banner.badge_1_sub else 'Materiais selecionados' }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Destaque 2 - Título</label>
+                        <input type="text" name="badge_2_title" value="{{ hero_banner.badge_2_title if hero_banner and hero_banner.badge_2_title else 'BATERIA DE LONGA DURAÇÃO' }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Destaque 2 - Subtítulo</label>
+                        <input type="text" name="badge_2_sub" value="{{ hero_banner.badge_2_sub if hero_banner and hero_banner.badge_2_sub else 'Até 7 dias de autonomia' }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Destaque 3 - Título</label>
+                        <input type="text" name="badge_3_title" value="{{ hero_banner.badge_3_title if hero_banner and hero_banner.badge_3_title else 'RESISTENTE À ÁGUA' }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Destaque 3 - Subtítulo</label>
+                        <input type="text" name="badge_3_sub" value="{{ hero_banner.badge_3_sub if hero_banner and hero_banner.badge_3_sub else 'Proteção IP68' }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Destaque 4 - Título</label>
+                        <input type="text" name="badge_4_title" value="{{ hero_banner.badge_4_title if hero_banner and hero_banner.badge_4_title else 'MONITORAMENTO COMPLETO' }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Destaque 4 - Subtítulo</label>
+                        <input type="text" name="badge_4_sub" value="{{ hero_banner.badge_4_sub if hero_banner and hero_banner.badge_4_sub else 'Saúde e bem-estar' }}">
+                    </div>
                 </div>
 
                 <div class="form-group" style="margin-bottom: 20px;">
                     <label>Imagem do Banner Atual (Clique para alterar ou remover a imagem atual)</label>
                     <div class="photo-grid-container">
-                        <div class="photo-slot main-slot {% if hero_banner and hero_banner.image_url %}has-image{% else %}has-image{% endif %}" id="hero-slot-1">
+                        <div class="photo-slot main-slot has-image" id="hero-slot-1">
                             <span class="slot-number">Banner</span>
                             <span class="add-badge">+</span>
                             <input type="file" name="hero_image_file" accept="image/*" onchange="previewHeroSlotImage(this)">
