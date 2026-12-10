@@ -127,9 +127,9 @@
 
     <section class="hero">
         <div class="hero-content">
-            <p>{{ banner_subtitle }}</p>
-            <h1>{{ banner_title }}{% if banner_highlight %} <span>{{ banner_highlight }}</span>{% endif %}</h1>
             
+            <span>{{ banner_highlight }}</span><h1>{{ banner_title }}{% if banner_highlight %} {% endif %}</h1>
+            <p>{{ banner_subtitle }}</p>
         </div>
 
         
