@@ -198,9 +198,9 @@
                 </div>
 
                 <div class="form-group" style="margin-bottom: 20px;">
-                    <label>Imagem do Banner Atual (Clique para alterar ou remover a imagem atual)</label>
-                    <div class="photo-grid-container">
-                        <div class="photo-slot main-slot has-image" id="hero-slot-1">
+                    <label>Imagem do Banner Atual (Arraste ou clique para alterar ou remover a imagem atual)</label>
+                    <div class="photo-grid-container" data-default-src="{{ url_for('static', filename='gem.jpg') }}">
+                        <div class="photo-slot has-image" id="hero-slot-1">
                             <span class="slot-number">Banner</span>
                             <span class="add-badge">+</span>
                             <input type="file" name="hero_image_file" accept="image/*" onchange="previewHeroSlotImage(this)">
@@ -208,7 +208,7 @@
                             <img src="{{ hero_banner.image_url if hero_banner and hero_banner.image_url else url_for('static', filename='gem.jpg') }}" alt="Banner atual do site">
                         </div>
                     </div>
-                    <span class="password-hints" style="display: block; margin-top: 8px;">
+                    <span class="password-hints" id="hero-image-hint" style="display: block; margin-top: 8px;">
                         {% if hero_banner and hero_banner.image_url %}
                             Usando imagem personalizada enviada para o Google Drive. Clique em <strong>×</strong> para voltar ao padrão (gem.jpg) ou selecione um novo arquivo.
                         {% else %}
