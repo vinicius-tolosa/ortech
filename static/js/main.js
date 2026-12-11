@@ -8,60 +8,28 @@ window.toggleTheme = function() {
     localStorage.setItem('theme', newTheme);
 };
 
-window.previewHeroSlotImage = function(input) {
-    const slot = document.getElementById('hero-slot-1');
-    const existingInput = document.getElementById('hero-existing-image-input');
-    const resetFlag = document.getElementById('reset-hero-image-input');
+window.toggleMobileMenu = function(btn) {
+    const nav = btn ? btn.closest('nav') : document.querySelector('nav');
+    if (!nav) return;
+    const navLinks = nav.querySelector('.nav-links');
+    const hamburgerBtn = btn || nav.querySelector('.hamburger-btn');
+    if (!navLinks || !hamburgerBtn) return;
 
-    if (slot && input && input.files && input.files[0]) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            let img = slot.querySelector('img');
-            if (!img) {
-                img = document.createElement('img');
-                slot.appendChild(img);
-            }
-            img.src = e.target.result;
-            slot.classList.add('has-image');
-            if (resetFlag) resetFlag.value = '0';
-        };
-        reader.readAsDataURL(input.files[0]);
-    } else if (existingInput && !existingInput.value && slot) {
-        const img = slot.querySelector('img');
-        if (img) img.remove();
-        slot.classList.remove('has-image');
-    }
+    const isOpen = navLinks.classList.toggle('open');
+    hamburgerBtn.classList.toggle('open', isOpen);
+    hamburgerBtn.setAttribute('aria-expanded', isOpen);
 };
 
-window.clearHeroSlot = function(event) {
-    event.stopPropagation();
-    const slot = document.getElementById('hero-slot-1');
-    const existingInput = document.getElementById('hero-existing-image-input');
-    let resetFlag = document.getElementById('reset-hero-image-input');
-    const form = slot ? slot.closest('form') : null;
+window.closeMobileMenu = function(element) {
+    const nav = element ? element.closest('nav') : document.querySelector('nav');
+    if (!nav) return;
+    const navLinks = nav.querySelector('.nav-links');
+    const hamburgerBtn = nav.querySelector('.hamburger-btn');
 
-    if (slot) {
-        const input = slot.querySelector('input[type="file"]');
-        if (input) input.value = '';
-        const img = slot.querySelector('img');
-        if (img) img.remove();
-        slot.classList.remove('has-image');
-    }
-
-    if (existingInput) {
-        existingInput.value = '';
-    }
-
-    if (!resetFlag && form) {
-        resetFlag = document.createElement('input');
-        resetFlag.type = 'hidden';
-        resetFlag.name = 'reset_hero_image';
-        resetFlag.id = 'reset-hero-image-input';
-        form.appendChild(resetFlag);
-    }
-
-    if (resetFlag) {
-        resetFlag.value = '1';
+    if (navLinks) navLinks.classList.remove('open');
+    if (hamburgerBtn) {
+        hamburgerBtn.classList.remove('open');
+        hamburgerBtn.setAttribute('aria-expanded', 'false');
     }
 };
 
@@ -195,11 +163,7 @@ window.openEditModalFromButton = function(button) {
         button.getAttribute('data-category'),
         button.getAttribute('data-subcategory'),
         button.getAttribute('data-image'),
-        button.getAttribute('data-description'),
-        button.getAttribute('data-subtitle'),
-        button.getAttribute('data-warranty'),
-        button.getAttribute('data-installments-free'),
-        button.getAttribute('data-installments-interest')
+        button.getAttribute('data-description')
     );
 };
 
@@ -229,6 +193,58 @@ window.clearSlot = function(event, slotNum) {
         const img = slot.querySelector('img');
         if (img) img.remove();
         slot.classList.remove('has-image');
+    }
+};
+
+window.previewHeroSlotImage = function(input) {
+    const slot = document.getElementById('hero-slot-1');
+    const existingInput = document.getElementById('hero-existing-image-input');
+    const hint = document.getElementById('hero-image-hint');
+    if (slot && input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            let img = slot.querySelector('img');
+            if (!img) {
+                img = document.createElement('img');
+                slot.appendChild(img);
+            }
+            img.src = e.target.result;
+            slot.classList.add('has-image');
+            if (existingInput) existingInput.value = '';
+            if (hint) {
+                hint.innerHTML = 'Nova imagem selecionada. Clique em <strong>Salvar Alterações do Banner</strong> para enviar ao Google Drive.';
+            }
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+};
+
+window.clearHeroSlot = function(event) {
+    event.stopPropagation();
+    const slot = document.getElementById('hero-slot-1');
+    const existingInput = document.getElementById('hero-existing-image-input');
+    const hint = document.getElementById('hero-image-hint');
+    if (slot) {
+        const input = slot.querySelector('input[type="file"]');
+        if (input) input.value = '';
+        let img = slot.querySelector('img');
+        const grid = slot.closest('.photo-grid-container');
+        const defaultSrc = grid ? grid.getAttribute('data-default-src') : '';
+        if (defaultSrc) {
+            if (!img) {
+                img = document.createElement('img');
+                slot.appendChild(img);
+            }
+            img.src = defaultSrc;
+            slot.classList.add('has-image');
+        } else if (img) {
+            img.remove();
+            slot.classList.remove('has-image');
+        }
+        if (existingInput) existingInput.value = '';
+        if (hint) {
+            hint.innerHTML = 'Banner marcado para voltar à imagem padrão (gem.jpg) ao salvar.';
+        }
     }
 };
 
@@ -263,16 +279,12 @@ window.clearEditSlot = function(event, slotNum) {
     }
 };
 
-window.openEditModal = function(id, name, sku, price, discount, colors, category, subcategory, imageUrls, description, subtitle, warranty, installmentsFree, installmentsInterest) {
+window.openEditModal = function(id, name, sku, price, discount, colors, category, subcategory, imageUrls, description) {
     const idInput = document.getElementById('edit-product-id');
     const nameInput = document.getElementById('edit-name');
-    const subtitleInput = document.getElementById('edit-subtitle');
     const skuInput = document.getElementById('edit-sku');
     const priceInput = document.getElementById('edit-price');
     const discountInput = document.getElementById('edit-discount');
-    const warrantyInput = document.getElementById('edit-warranty');
-    const installmentsFreeInput = document.getElementById('edit-installments-free');
-    const installmentsInterestInput = document.getElementById('edit-installments-interest');
     const colorsInput = document.getElementById('edit-colors');
     const descriptionInput = document.getElementById('edit-description');
     const catSelect = document.getElementById('edit-product-category');
@@ -280,13 +292,9 @@ window.openEditModal = function(id, name, sku, price, discount, colors, category
 
     if (idInput) idInput.value = id;
     if (nameInput) nameInput.value = name;
-    if (subtitleInput) subtitleInput.value = subtitle || '';
     if (skuInput) skuInput.value = sku;
     if (priceInput) priceInput.value = price;
     if (discountInput) discountInput.value = discount;
-    if (warrantyInput) warrantyInput.value = warranty || '';
-    if (installmentsFreeInput) installmentsFreeInput.value = installmentsFree || 0;
-    if (installmentsInterestInput) installmentsInterestInput.value = installmentsInterest || 0;
     if (colorsInput) colorsInput.value = colors;
     if (descriptionInput) descriptionInput.value = description || '';
     
@@ -359,20 +367,17 @@ window.prepareEditFormSubmit = function() {
 };
 
 window.openPasswordModalFromButton = function(button) {
-    const userId = button.getAttribute('data-user-id');
-    const username = button.getAttribute('data-username');
-    window.openPasswordModal(userId, username);
-};
-
-window.openPasswordModal = function(userId, username) {
     const modal = document.getElementById('passwordModal');
     const form = document.getElementById('passwordChangeForm');
-    const usernameLabel = document.getElementById('password-modal-username');
+    const usernameEl = document.getElementById('password-modal-username');
     const passInput = document.getElementById('updated-password-input');
     const confirmInput = document.getElementById('confirm-updated-password-input');
 
-    if (form) form.action = `/admin/change_password/${userId}`;
-    if (usernameLabel) usernameLabel.textContent = username;
+    const userId = button.getAttribute('data-user-id');
+    const username = button.getAttribute('data-username');
+
+    if (usernameEl) usernameEl.textContent = username || '';
+    if (form && userId) form.action = `/admin/change_password/${userId}`;
     if (passInput) passInput.value = '';
     if (confirmInput) confirmInput.value = '';
     if (modal) modal.style.display = 'flex';
